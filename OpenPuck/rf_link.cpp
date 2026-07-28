@@ -7,6 +7,7 @@
 #include "puck_hid.h" // g_cmdCapture (suppress I45 during feature-command capture)
 #include "controllers.h"
 #include "status_led.h"
+#include "switch2_wake.h"
 #include "fault_diag.h"
 #include "usb_mount.h" // modeSwitchReboot()
 #include <Adafruit_TinyUSB.h>
@@ -457,6 +458,18 @@ uint8_t rfConnTx(uint8_t ch, uint8_t s1, const uint8_t *payload, uint8_t plen,
 								rep[1];
 						}
 						uint32_t bb = btnsOf(rep);
+						const uint32_t wakeCancelButtons =
+							TB_A | TB_B | TB_X |
+							TB_Y | TB_QAM | TB_R3 |
+							TB_VIEW | TB_R4 |
+							TB_R5 | TB_RB | TB_DDN |
+							TB_DRT | TB_DLF |
+							TB_DUP | TB_MENU |
+							TB_L3 | TB_L4 | TB_L5 |
+							TB_LB | TB_R2 | TB_L2;
+						if (fresh &&
+						    (bb & wakeCancelButtons))
+							switch2WakeCancel();
 						// USB remote wakeup on Steam button short press (down + up within 1 s). A long press likely means
 						// the user is powering off the controller, so we ignore it.
 						{
@@ -480,14 +493,16 @@ uint8_t rfConnTx(uint8_t ch, uint8_t s1, const uint8_t *payload, uint8_t plen,
 								    steamWasDown
 									    [g_curSlot] &&
 								    millis() - steamDownMs[g_curSlot] <
-									    1000u &&
-								    USBDevice
-									    .suspended()) {
-									USBDevice
-										.remoteWakeup();
-									ledWakePulse();
-									if (g_active)
-										g_active->wakeEvent();
+									    1000u) {
+									switch2WakeTrigger();
+									if (USBDevice
+										    .suspended()) {
+										USBDevice
+											.remoteWakeup();
+										ledWakePulse();
+										if (g_active)
+											g_active->wakeEvent();
+									}
 								}
 								steamWasDown[g_curSlot] =
 									steamNow;
@@ -1066,12 +1081,14 @@ void rfLinkTask()
 		// remote wakeup on new RF controller connection (any slot)
 		static bool wasRfConn = false;
 		bool nowRfConn = anySlotLinkUp();
-		if (nowRfConn && !wasRfConn && USBDevice.suspended()) {
-			USBDevice.remoteWakeup();
-			ledWakePulse();
-			// post-resume nudge (host needs real input to actually wake)
-			if (g_active)
-				g_active->wakeEvent();
+		if (nowRfConn && !wasRfConn) {
+			if (USBDevice.suspended()) {
+				USBDevice.remoteWakeup();
+				ledWakePulse();
+				// post-resume nudge (host needs real input to actually wake)
+				if (g_active)
+					g_active->wakeEvent();
+			}
 		}
 		wasRfConn = nowRfConn;
 	}

@@ -233,7 +233,34 @@ Open:
 http://localhost:8008
 ```
 
-## 9. Known operational details
+## 9. Switch 2 wake relay
+
+This branch can learn a paired Joy-Con 2 wake advertisement and replay it when
+the Steam button is short-pressed.
+
+Learning is automatic until a valid wake frame is stored:
+
+1. Keep the Steam Controller off.
+2. Leave OpenPuck powered near the Switch 2. It may remain connected to a PC;
+   the Switch dock does not reliably report USB suspend.
+3. Put the Switch 2 to sleep.
+4. Press Home on a Joy-Con 2 already paired with that console.
+5. Confirm **Switch 2 wake frame: learned** in the WebUSB link-status panel.
+
+The captured frame is stored in `/switch2-wake.bin` on InternalFS and survives
+firmware updates and power loss. A full factory erase removes it.
+
+For normal use, connect OpenPuck to the Switch 2 in Switch Pro mode, turn the
+Joy-Con 2 off, and wake with a Steam button short press. A controller RF
+reconnection does not replay the frame because the Steam Controller may
+reconnect while the console enters sleep, which would immediately wake it
+again. Replay begins after a short delay and any intervening controller input
+cancels it, so using Home and then navigating to the console's Sleep command
+does not leave wake advertisements active during the transition. The BLE
+replay does not depend on TinyUSB's suspended state because the Switch 2 dock
+keeps the USB device powered without reliably asserting suspend.
+
+## 10. Known operational details
 
 - Chrome or Edge is required for WebUSB.
 - The board re-enumerates on USB mode switches.

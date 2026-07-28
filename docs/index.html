@@ -199,6 +199,8 @@
         <div class="stat"><div class="k">Clock LF / HF</div><div class="v" id="stClock">—</div></div>
         <div class="stat"><div class="k">µs per ms (ideal 1000)</div><div class="v" id="stUsPerMs">—</div></div>
         <div class="stat"><div class="k">Loop</div><div class="v" id="stLoopState">—</div></div>
+        <div class="stat"><div class="k">Switch 2 wake frame</div><div class="v" id="stSwitch2Wake">—</div></div>
+        <div class="stat"><div class="k">Wake scan w·rx·crc·Nintendo</div><div class="v" id="stSwitch2Scan">—</div></div>
         <div class="stat"><div class="k">usbd stack free (words)</div><div class="v" id="stUsbdStack">—</div></div>
         <div class="stat logonly"><div class="k">Loop period</div><div class="v" id="stLoop">—</div></div>
         <div class="stat logonly"><div class="k">Slowest stage</div><div class="v" id="stWorst">—</div></div>
@@ -949,6 +951,21 @@ function applyBlob(p){
       window._stallEpisode=false; window._stallPeak=0;
       $("#stLoopState").innerHTML='<span class="pill up">running</span>';
     }
+  }
+  if(p.length>180){
+    $("#stSwitch2Wake").innerHTML = p[180]
+      ? '<span class="pill up">learned</span>'
+      : '<span class="pill dn">missing</span>';
+  } else {
+    $("#stSwitch2Wake").textContent = "unsupported";
+  }
+  if(p.length>186){
+    $("#stSwitch2Scan").textContent =
+      p[181]+" · "+p[182]+" · "+p[183]+" · "+p[184]+
+      "  last "+p[185].toString(16).padStart(2,"0")+
+      "/"+p[186];
+  } else {
+    $("#stSwitch2Scan").textContent = "unsupported";
   }
   // v12: least-ever free stack on the usbd task (words). Low = overflow risk (multi-controller haptic-relay
   // hang hypothesis). Firmware p[141] -> browser p[139]. Red under 24 words (~96B), amber under 48.

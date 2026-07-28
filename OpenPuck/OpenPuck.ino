@@ -41,6 +41,7 @@ using namespace Adafruit_LittleFS_Namespace;
 #include "fault_diag.h"
 #include "fw_update.h"
 #include "usb_tx.h"
+#include "switch2_wake.h"
 #include <stdio.h>
 
 #if CFG_TUD_HID < 4
@@ -142,6 +143,7 @@ void setup()
 #endif
 	loadCfg();
 	loadBonds();
+	switch2WakeInit();
 	// Lizard (desktop) keyboard/mouse binding table. Custom remapping applies ONLY in pure
 	// MODE_LIZARD: there we install the user's saved/editable map. In every other mode the
 	// seamless lizard (Steam mode with Steam closed) uses the built-in DEFAULT map, so edits
@@ -369,6 +371,7 @@ void loop()
 	t = micros();
 	faultDiagSetStage(4);
 	rfLinkTask();
+	switch2WakeTask();
 	acc[4] += (uint32_t)(micros() - t);
 	t = micros();
 	faultDiagSetStage(5);
@@ -414,6 +417,7 @@ void loop()
 	rfDiagTask();
 	faultDiagSetStage(4);
 	rfLinkTask();
+	switch2WakeTask();
 	faultDiagSetStage(5);
 	hapticTask();
 	faultDiagSetStage(6);
